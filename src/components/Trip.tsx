@@ -5,11 +5,12 @@ import { addDays, shortDate, sydneyToday } from "@/lib/dates";
 import { site } from "@/lib/site";
 
 const CAMPAIGN_PARAM = /^(utm_\w+|gclid|gbraid|wbraid|fbclid|ttclid|msclkid)$/;
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+/** Also rejects days that don't exist, such as 31 February */
+const isDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v)) && addDays(v, 0) === v;
 
 function useTripState() {
   const [today, setToday] = useState("");
-  const [checkIn, setCheckInRaw] = useState("");
+  const [checkIn, setCheckIn] = useState("");
   const [checkOut, setCheckOut] = useState("");
   const [guests, setGuests] = useState("1");
   const [campaign, setCampaign] = useState<[string, string][]>([]);
@@ -20,13 +21,13 @@ function useTripState() {
     const askedIn = params.get("checkIn") ?? "";
     const askedOut = params.get("checkOut") ?? "";
     const askedGuests = Number(params.get("guests"));
-    const start = ISO_DATE.test(askedIn) && askedIn >= now ? askedIn : addDays(now, 1);
+    const start = isDate(askedIn) && askedIn >= now ? askedIn : addDays(now, 1);
 
     // A transition lets the page stay responsive while the sections further down hydrate.
     startTransition(() => {
       setToday(now);
-      setCheckInRaw(start);
-      setCheckOut(ISO_DATE.test(askedOut) && askedOut > start ? askedOut : addDays(start, 2));
+      setCheckIn(start);
+      setCheckOut(isDate(askedOut) && askedOut > start ? askedOut : addDays(start, 2));
       if (Number.isInteger(askedGuests) && askedGuests >= 1 && askedGuests <= site.maxGuests) {
         setGuests(String(askedGuests));
       }
@@ -34,12 +35,12 @@ function useTripState() {
     });
   }, []);
 
-  function setCheckIn(value: string) {
-    setCheckInRaw(value);
-    if (value && (!checkOut || checkOut <= value)) setCheckOut(addDays(value, 1));
+  function setDates(from: string, to: string) {
+    setCheckIn(from);
+    setCheckOut(to);
   }
 
-  return { today, checkIn, checkOut, guests, campaign, setCheckIn, setCheckOut, setGuests };
+  return { today, checkIn, checkOut, guests, campaign, setDates, setGuests };
 }
 
 const TripContext = createContext<ReturnType<typeof useTripState> | null>(null);

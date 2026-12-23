@@ -1,43 +1,22 @@
 "use client";
 
 import { useTrip } from "@/components/Trip";
-import { addDays, nightsBetween } from "@/lib/dates";
+import { openCalendar } from "@/lib/calendar";
+import { nightsBetween, shortDate } from "@/lib/dates";
 import { site } from "@/lib/site";
 
 /**
  * A plain GET form, so it still works if JavaScript is slow or blocked.
- * JavaScript adds default dates, date limits and campaign tags.
+ * JavaScript adds default dates, the calendar and campaign tags.
  */
 export function BookingForm() {
-  const { today, checkIn, checkOut, guests, campaign, setCheckIn, setCheckOut, setGuests } = useTrip();
+  const { checkIn, checkOut, guests, campaign, setGuests } = useTrip();
   const nights = checkIn && checkOut ? nightsBetween(checkIn, checkOut) : 0;
 
   return (
     <form id="book" className="booking" action={site.bookingUrl} method="get" data-event="lp_search">
-      <div className="field">
-        <label htmlFor="checkIn">Check-in</label>
-        <input
-          id="checkIn"
-          name="checkIn"
-          type="date"
-          required
-          min={today || undefined}
-          value={checkIn}
-          onChange={(e) => setCheckIn(e.target.value)}
-        />
-      </div>
-      <div className="field">
-        <label htmlFor="checkOut">Check-out</label>
-        <input
-          id="checkOut"
-          name="checkOut"
-          type="date"
-          required
-          min={checkIn ? addDays(checkIn, 1) : undefined}
-          value={checkOut}
-          onChange={(e) => setCheckOut(e.target.value)}
-        />
-      </div>
+      <DateField id="checkIn" label="Check-in" />
+      <DateField id="checkOut" label="Check-out" />
       <div className="field">
         <label htmlFor="guests">Guests</label>
         <select id="guests" name="guests" value={guests} onChange={(e) => setGuests(e.target.value)}>
@@ -59,5 +38,46 @@ export function BookingForm() {
         Price shown is what you pay.
       </p>
     </form>
+  );
+}
+
+/** The browser's own date field until JavaScript is ready, then a button that opens our calendar. */
+function DateField({ id, label }: { id: "checkIn" | "checkOut"; label: string }) {
+  const trip = useTrip();
+  const value = trip[id];
+
+  if (!trip.today) {
+    return (
+      <div className="field">
+        <label htmlFor={id}>{label}</label>
+        <input id={id} name={id} type="date" required />
+      </div>
+    );
+  }
+  return (
+    <div className="field">
+      <label htmlFor={`${id}Button`}>{label}</label>
+      <input id={id} name={id} type="hidden" value={value} />
+      <button
+        id={`${id}Button`}
+        type="button"
+        className="date"
+        aria-haspopup="dialog"
+        aria-label={`${label}, ${shortDate(value)}`}
+        onClick={(e) =>
+          openCalendar({
+            form: e.currentTarget.form!,
+            trigger: e.currentTarget,
+            picking: id === "checkIn" ? "in" : "out",
+            from: trip.checkIn,
+            to: trip.checkOut,
+            today: trip.today,
+            onChange: trip.setDates,
+          })
+        }
+      >
+        {shortDate(value)}
+      </button>
+    </div>
   );
 }
