@@ -5,8 +5,12 @@ import "./globals.css";
 
 const poppins = Poppins({ subsets: ["latin"], weight: ["400", "600", "700"], display: "swap" });
 
+// Link previews need the full address of the site the photo is on. Vercel provides its own address during the build.
+const vercelUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || (vercelUrl ? `https://${vercelUrl}` : "http://localhost:3000");
+
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://www.azzurrohotels.com"),
+  metadataBase: new URL(siteUrl),
   title: `Pod Hotel near Darling Harbour from $${site.fromPrice} | Azzurro`,
   description:
     "Curtained pod beds and private rooms, a 4 minute walk from Darling Harbour. Free chef-cooked dinner every night. See live prices for your dates.",
